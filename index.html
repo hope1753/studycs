@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기말고사 공부 노트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, calm and dense, exam season
+   IDEA a Korean OMR answer sheet: blue-ruled form, bubbles filled in as you get answers right
+   PICTURE the OMR sheet itself: one row per chapter, one bubble per question, filled / marked as you study
+   COLOUR user palette: #F8FAFC ground, #1E293B text, #2563EB primary, #DBEAFE secondary; red only for wrong answers; night = slate navy
+   TYPE IBM Plex Sans KR for everything, JetBrains Mono for code and numbers
+   LAYOUT title + subject tabs, then the answer sheet band with score; below, chapter list left, notes/quiz right; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#F8FAFC,#0F172A);--ink:light-dark(#1E293B,#E2E8F0);--mute:light-dark(#64748B,#94A3B8);--red:light-dark(#2563EB,#60A5FA);--onp:light-dark(#ffffff,#0F172A);--field:light-dark(#DBEAFE,#1E3A5F);--rule:light-dark(#BFDBFE,#2C4A75);--card:light-dark(#ffffff,#1E293B);--ok:light-dark(#2563EB,#60A5FA);--bad:light-dark(#DC2626,#F87171);--code:light-dark(#1E293B,#020617);--codeink:#E2E8F0}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--field);border-bottom:2px solid var(--red)}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700;text-wrap:balance}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+.right{display:grid;gap:8px;justify-items:end}
+.acct{display:flex;flex-wrap:wrap;align-items:center;justify-content:end;gap:8px;font-size:14px;color:var(--mute)}
+.acct.err{color:var(--red);max-width:40ch;text-align:right}
+@media(max-width:600px){.right{justify-items:start}.acct{justify-content:start}.acct.err{text-align:left}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{min-height:44px;padding:8px 16px;border:2px solid var(--red);background:var(--bg);border-radius:6px;font-weight:600;color:var(--red)}
+.tab[aria-selected=true]{background:var(--red);color:var(--onp)}
+.tab:focus-visible,.btn:focus-visible,.opt:focus-visible,.ch:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.sheet{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;margin-top:22px}
+.omr{border:2px solid var(--red);background:var(--bg);border-radius:4px}
+.omr-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:6px 12px;background:var(--red);color:var(--onp);font-size:14px;font-weight:600}
+.rows{padding:6px 0}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:10px;padding:5px 12px;border-bottom:1px solid var(--rule);background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;min-height:40px}
+.row:last-child{border-bottom:0}
+.row:nth-child(5n){border-bottom:2px solid var(--red)}
+.row:hover,.row.on{background:var(--field)}
+.rno{font:600 14px/1 "JetBrains Mono",monospace;color:var(--red)}
+.rt{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bub{display:flex;gap:5px}
+.b{width:16px;height:22px;border:1.5px solid var(--red);border-radius:50%;flex:none;position:relative}
+.b.ok{background:var(--ok);border-color:var(--ok)}
+.b.bad::after{content:"";position:absolute;inset:-3px 6px;border-left:2px solid var(--bad);transform:rotate(35deg)}
+.b.part{background:linear-gradient(90deg,var(--ok) 50%,transparent 50%);border-color:var(--ok)}
+.leg{display:flex;align-items:center;gap:5px;font-weight:400;white-space:nowrap}.leg .b{width:11px;height:15px;border-color:var(--onp);margin-left:6px}.leg .b.ok{background:var(--onp)}.leg .b.part{background:linear-gradient(90deg,var(--onp) 50%,transparent 50%)}.leg .b.bad::after{border-color:var(--onp);inset:-2px 4px}
+.score{display:grid;gap:12px;align-content:start}
+.gauge{display:grid;gap:6px;border-top:1px solid var(--rule);padding-top:10px}
+.gl{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.gl b{font:600 14px "JetBrains Mono",monospace;white-space:nowrap}
+.gt{display:block;height:12px;border-radius:99px;background:var(--card);border:1px solid var(--rule);overflow:hidden}
+.gf{display:block;height:100%;background:var(--red);border-radius:99px}
+.mini{display:block;height:4px;margin-top:5px;border-radius:99px;background:var(--rule);overflow:hidden}
+.mini span{display:block;height:100%;background:var(--red)}
+.ch[aria-current=true] .mini{background:color-mix(in srgb,var(--onp) 35%,transparent)}
+.ch[aria-current=true] .mini span{background:var(--onp)}
+.cbar{display:flex;align-items:center;gap:10px}.cbar .gt{width:140px;height:8px}
+@media(prefers-reduced-motion:no-preference){.gf,.mini span{transition:width .4s ease}}
+.big{font:700 clamp(48px,6vw,72px)/1 "IBM Plex Sans KR",sans-serif;letter-spacing:-.03em}
+.big small{font-size:22px;color:var(--mute);font-weight:600}
+.lab{font-size:14px;color:var(--mute)}
+.stat{display:flex;justify-content:space-between;border-top:1px solid var(--rule);padding-top:8px;font-size:15px}
+.stat b{font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.dd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dd input{font:16px inherit;padding:8px;border:1.5px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px}
+.main{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;align-items:start}
+.side{position:sticky;top:12px;display:grid;gap:4px}
+.ch{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 10px;border:0;border-radius:6px;background:none;text-align:left;width:100%}
+.ch:hover{background:var(--field)}
+.ch[aria-current=true]{background:var(--red);color:var(--onp)}
+.ch[aria-current=true] .cn{color:var(--onp)}
+.cn{font:600 13px "JetBrains Mono",monospace;color:var(--red);width:38px;flex:none}
+.ct{flex:1;font-size:15px;line-height:1.3}
+.tick{width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;flex:none;display:grid;place-items:center;font-size:12px;opacity:.7}
+.tick.y{background:currentColor;opacity:1}
+.tick.y::after{content:"✓";color:var(--bg)}
+.ch[aria-current=true] .tick.y::after{color:var(--red)}
+.sep{height:1px;background:var(--rule);margin:8px 0}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0 0 4px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:18px;color:var(--mute);font-size:14px}
+.mode{display:flex;gap:6px;margin:0 0 20px;border-bottom:2px solid var(--rule)}
+.mode button{border:0;background:none;padding:10px 14px;min-height:44px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px}
+.mode button[aria-selected=true]{color:var(--red);border-color:var(--red)}
+.notes{display:grid;gap:0;margin:0}
+.pt{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.pt dt{font-weight:700;color:var(--red)}
+.pt dd{margin:0;max-width:70ch}
+pre{background:var(--code);color:var(--codeink);padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.6 "JetBrains Mono",monospace;margin:20px 0 0;position:relative}
+.copy{position:absolute;top:8px;right:8px;background:#ffffff1a;border:1px solid #ffffff40;color:#fff;border-radius:4px;padding:4px 10px;font-size:13px;min-height:32px}
+.btn{min-height:44px;padding:8px 16px;border-radius:6px;border:2px solid var(--red);background:var(--bg);color:var(--red);font-weight:600}
+.btn.fill{background:var(--red);color:var(--onp)}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.q{border:1.5px solid var(--rule);border-radius:8px;padding:18px;margin-bottom:16px;background:var(--card)}
+.qh{display:flex;gap:12px;align-items:baseline}
+.qn{font:700 15px "JetBrains Mono",monospace;color:var(--red);flex:none}
+.qt{font-weight:600;flex:1}
+.kind{font-size:13px;color:var(--mute);flex:none;white-space:nowrap}
+.opts{display:grid;gap:8px;margin:14px 0 0}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;min-height:44px;padding:8px 12px;border:1.5px solid var(--rule);border-radius:6px;background:var(--bg)}
+.opt:hover:not(:disabled){border-color:var(--red)}
+.opt:disabled{cursor:default}
+.ob{width:22px;height:26px;border:1.5px solid var(--red);border-radius:50%;flex:none;display:grid;place-items:center;font:600 12px "JetBrains Mono",monospace;color:var(--red)}
+.opt.right{border-color:var(--red);background:var(--field);font-weight:600}
+.opt.right .ob{background:var(--red);color:var(--onp);border-color:var(--red)}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--bg))}
+.opt.wrong .ob{background:var(--bad);border-color:var(--bad);color:#fff}
+.ex{margin-top:12px;padding:12px 14px;background:var(--field);border-radius:6px;font-size:15px}
+.ex b{color:var(--red)}
+textarea{width:100%;min-height:120px;margin-top:14px;font:16px/1.6 inherit;padding:12px;border:1.5px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);resize:vertical}
+textarea:focus{outline:2px solid var(--red);border-color:var(--red)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.kw{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.k{font-size:13px;padding:2px 10px;border-radius:99px;border:1.5px solid var(--rule);color:var(--mute)}
+.k.hit{border-color:var(--ok);background:var(--ok);color:var(--bg)}
+.grade{display:flex;gap:6px;flex-wrap:wrap}
+.grade button[aria-pressed=true]{background:var(--red);color:var(--onp)}
+.empty{padding:40px 0;color:var(--mute);max-width:52ch}
+.empty h2{color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin-top:24px}
+.chips{display:none}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.side{display:none}.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px}.chips .ch{flex:none;width:auto;border:1.5px solid var(--rule)}.chips .ct{white-space:nowrap}}
+@media(max-width:720px){.sheet{grid-template-columns:minmax(0,1fr)}.score{grid-template-columns:auto minmax(0,1fr);align-items:end;gap:8px 20px}.score .big{grid-row:span 5}}
+@media(max-width:600px){.pt{grid-template-columns:minmax(0,1fr);gap:2px}.row{grid-template-columns:44px minmax(0,1fr)}.bub{grid-column:1/-1;flex-wrap:wrap}.score{grid-template-columns:minmax(0,1fr)}.score .big{grid-row:auto}.q{padding:14px}}
+@media(prefers-reduced-motion:no-preference){.b{transition:background .25s}}
+</style>
+</head>
+<body>
+<div id="root"><div class="band top"><div class="wrap"><h1>기말고사 공부 노트</h1><p class="sub">불러오는 중…</p></div></div></div>
+<script src="data.js"></script>
+<script src="extra.js"></script>
+<script src="firebase-config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+{
+const {useState, useEffect, useMemo} = React;
+const html = htm.bind(React.createElement);
+const SUBJ = window.SUBJECTS;
+const KEY = 'final-study-v1';
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
+const qid = (c, i) => c.id + '.' + i;
+const isMC = q => Array.isArray(q.o);
+const status = (st, c, i) => {
+  const q = c.q[i], id = qid(c, i);
+  if (isMC(q)) { const p = st.mc?.[id]; return p == null ? '' : p === q.a ? 'ok' : 'bad'; }
+  const g = st.es?.[id]?.g; return g === 'o' ? 'ok' : g === 'p' ? 'part' : g === 'x' ? 'bad' : '';
+};
+const hashSubj = () => { const h = location.hash.slice(1); return SUBJ.some(s => s.id === h) ? h : 'db'; };
+const shuffle = (a, seed) => { a = a.slice(); let s = seed || 1; for (let i = a.length - 1; i > 0; i--) { s = s * 16807 % 2147483647; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ddays = d => { if (!d) return null; const [y, m, dd] = d.split('-').map(Number); const t = new Date(y, m - 1, dd), n = new Date(); n.setHours(0, 0, 0, 0); return Math.round((t - n) / 864e5); };
+
+function Code({text}) {
+  const [c, setC] = useState(false);
+  const copy = () => { navigator.clipboard?.writeText(text).then(() => { setC(true); setTimeout(() => setC(false), 1200); }).catch(() => {}); };
+  return html`<pre><button class="copy" onClick=${copy}>${c ? '복사됨' : '복사'}</button>${text}</pre>`;
+}
+
+function Question({c, i, n, st, set}) {
+  const q = c.q[i], id = qid(c, i);
+  const reset = () => set(s => { const mc = {...s.mc}, es = {...s.es}; delete mc[id]; delete es[id]; return {...s, mc, es}; });
+  if (isMC(q)) {
+    const p = st.mc?.[id], done = p != null;
+    const pick = k => set(s => ({...s, mc: {...s.mc, [id]: k}}));
+    return html`<div class="q">
+      <div class="qh"><span class="qn">${n}</span><span class="qt">${q.q}</span><span class="kind">객관식</span></div>
+      <div class="opts">${q.o.map((o, k) => html`<button key=${k} class=${'opt' + (done && k === q.a ? ' right' : '') + (done && k === p && p !== q.a ? ' wrong' : '')} disabled=${done} onClick=${() => pick(k)}><span class="ob">${k + 1}</span><span>${o}</span></button>`)}</div>
+      ${done && html`<div class="ex"><b>${p === q.a ? '정답' : '오답 · 정답 ' + (q.a + 1) + '번'}</b> ${q.e}</div>
+      <div class="acts"><button class="btn sm" onClick=${reset}>다시 풀기</button></div>`}
+    </div>`;
+  }
+  const e = st.es?.[id] || {}, text = e.t || '', shown = !!e.s;
+  const upd = patch => set(s => ({...s, es: {...s.es, [id]: {...(s.es?.[id] || {}), ...patch}}}));
+  const low = text.replace(/\s/g, '').toLowerCase();
+  return html`<div class="q">
+    <div class="qh"><span class="qn">${n}</span><span class="qt">${q.q}</span><span class="kind">서술형</span></div>
+    <textarea id=${'ta-' + id} aria-label="답안" placeholder="답안을 직접 써 보세요" value=${text} onInput=${ev => upd({t: ev.target.value})}></textarea>
+    <div class="acts">
+      <button class="btn fill sm" onClick=${() => upd({s: !shown})}>${shown ? '모범답안 닫기' : '모범답안 보기'}</button>
+      ${(text || e.g) && html`<button class="btn sm" onClick=${reset}>지우기</button>`}
+    </div>
+    ${shown && html`<div class="ex">
+      <div class="lab">채점 키워드 · 내 답안에 있는 것은 칠해져요</div>
+      <div class="kw">${q.k.map(k => html`<span key=${k} class=${'k' + (low.includes(k.replace(/\s/g, '').toLowerCase()) ? ' hit' : '')}>${k}</span>`)}</div>
+      <b>모범답안</b> ${q.m}
+      <div class="acts"><span class="lab">스스로 채점</span><div class="grade">
+        ${[['o', '맞음'], ['p', '부분'], ['x', '틀림']].map(([g, l]) => html`<button key=${g} class="btn sm" aria-pressed=${e.g === g} onClick=${() => upd({g})}>${l}</button>`)}
+      </div></div>
+    </div>`}
+  </div>`;
+}
+
+function Chapter({c, st, set, tab, setTab}) {
+  const done = !!st.done?.[c.id];
+  const solved = c.q.filter((_, i) => status(st, c, i)).length;
+  return html`<div>
+    <h2>${c.no} ${c.title}</h2>
+    <div class="meta"><span class="cbar"><span class="gt"><span class="gf" style=${{width: Math.round(solved / c.q.length * 100) + '%'}}></span></span>문제 ${solved}/${c.q.length} 풀이</span>
+      <button class="btn sm" onClick=${() => set(s => ({...s, done: {...s.done, [c.id]: !done}}))}>${done ? '✓ 학습 완료' : '학습 완료로 표시'}</button></div>
+    <div class="mode" role="tablist">
+      <button role="tab" aria-selected=${tab === 'learn'} onClick=${() => setTab('learn')}>개념 정리</button>
+      <button role="tab" aria-selected=${tab === 'quiz'} onClick=${() => setTab('quiz')}>문제 풀기 ${c.q.length}</button>
+    </div>
+    ${tab === 'learn' ? html`<div>
+      <dl class="notes">${c.p.map(([t, d]) => html`<div class="pt" key=${t}><dt>${t}</dt><dd>${d}</dd></div>`)}</dl>
+      ${c.code && html`<${Code} text=${c.code} />`}
+      <div class="acts" style=${{marginTop: '24px'}}><button class="btn fill" onClick=${() => { setTab('quiz'); scrollTo(0, document.querySelector('.main').offsetTop - 12); }}>이 챕터 문제 풀기</button></div>
+    </div>` : html`<div>${c.q.map((_, i) => html`<${Question} key=${i} c=${c} i=${i} n=${i + 1} st=${st} set=${set} />`)}</div>`}
+  </div>`;
+}
+
+function Mock({subj, st, set}) {
+  const [seed, setSeed] = useState(() => st.seed?.[subj.id] || 7);
+  const pool = useMemo(() => subj.chapters.flatMap(c => c.q.map((_, i) => [c, i])), [subj]);
+  const picks = useMemo(() => shuffle(pool, seed).slice(0, 12), [pool, seed]);
+  const again = () => {
+    const ns = Math.floor(Math.random() * 1e6) + 1;
+    set(s => ({...s, seed: {...s.seed, [subj.id]: ns}}));
+    setSeed(ns);
+  };
+  const clear = () => set(s => { const mc = {...s.mc}, es = {...s.es}; picks.forEach(([c, i]) => { delete mc[qid(c, i)]; delete es[qid(c, i)]; }); return {...s, mc, es}; });
+  const got = picks.filter(([c, i]) => status(st, c, i) === 'ok').length;
+  const ans = picks.filter(([c, i]) => status(st, c, i)).length;
+  return html`<div>
+    <h2>기말 모의고사</h2>
+    <div class="meta"><span>전 범위에서 ${picks.length}문제 · 객관식과 서술형 섞음</span><span>맞힘 ${got}/${ans}</span>
+      <button class="btn sm" onClick=${again}>새로 뽑기</button><button class="btn sm" onClick=${clear}>답안 지우기</button></div>
+    ${picks.map(([c, i], k) => html`<div key=${c.id + i}><div class="lab" style=${{margin: '0 0 4px'}}>${c.no} ${c.title}</div><${Question} c=${c} i=${i} n=${k + 1} st=${st} set=${set} /></div>`)}
+  </div>`;
+}
+
+function Wrong({subj, st, set}) {
+  const list = subj.chapters.flatMap(c => c.q.map((_, i) => [c, i])).filter(([c, i]) => ['bad', 'part'].includes(status(st, c, i)));
+  return html`<div>
+    <h2>오답 노트</h2>
+    <div class="meta"><span>틀렸거나 부분 점수인 문제 ${list.length}개. 다시 풀어 맞히면 목록에서 빠져요.</span></div>
+    ${list.length ? list.map(([c, i], k) => html`<div key=${c.id + i}><div class="lab" style=${{margin: '0 0 4px'}}>${c.no} ${c.title}</div><${Question} c=${c} i=${i} n=${k + 1} st=${st} set=${set} /></div>`)
+      : html`<p class="empty">아직 틀린 문제가 없어요. 챕터 문제나 모의고사를 풀면 여기에 모여요.</p>`}
+  </div>`;
+}
+
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const loadJs = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+const CLIENT = Math.random().toString(36).slice(2);
+const merge = (r, l) => ({...l, ...r, done: {...l.done, ...r.done}, mc: {...l.mc, ...r.mc}, es: {...l.es, ...r.es}, view: {...l.view, ...r.view}, seed: {...l.seed, ...r.seed}, exam: r.exam || l.exam || ''});
+
+// Google 로그인 + Firestore 동기화. 설정이 없거나 SDK를 못 불러오면(예: Claude 아티팩트 안) 조용히 로컬 저장만 쓴다.
+function useSync(st, setSt) {
+  const [sync, setSync] = useState({ready: false, user: null, err: '', busy: false});
+  const r = React.useRef({fb: null, doc: null, timer: 0, last: '', st});
+  r.current.st = st;
+  useEffect(() => {
+    const cfg = window.FIREBASE_CONFIG;
+    if (!cfg || !cfg.apiKey) return;
+    let offAuth = null, offDoc = null;
+    (async () => {
+      try { for (const f of ['app', 'auth', 'firestore']) await loadJs(SDK + 'firebase-' + f + '-compat.js'); } catch (e) { return; }
+      const fb = window.firebase;
+      if (!fb.apps.length) fb.initializeApp(cfg);
+      r.current.fb = fb;
+      setSync(s => ({...s, ready: true}));
+      fb.auth().getRedirectResult().catch(e => setSync(s => ({...s, err: e.message})));
+      offAuth = fb.auth().onAuthStateChanged(async user => {
+        if (offDoc) { offDoc(); offDoc = null; }
+        r.current.doc = null;
+        setSync(s => ({...s, user: user ? {name: user.displayName || user.email || 'Google 계정'} : null, err: ''}));
+        if (!user) return;
+        const doc = fb.firestore().collection('users').doc(user.uid);
+        try {
+          setSync(s => ({...s, busy: true}));
+          const snap = await doc.get();
+          const next = snap.exists ? merge(JSON.parse(snap.data().data || '{}'), r.current.st) : r.current.st;
+          r.current.doc = doc;
+          const json = JSON.stringify(next);
+          r.current.last = json;
+          setSt(next); save(next);
+          if (!snap.exists || snap.data().data !== json) await doc.set({data: json, client: CLIENT, at: fb.firestore.FieldValue.serverTimestamp()});
+          offDoc = doc.onSnapshot(sn => {
+            if (!sn.exists || sn.metadata.hasPendingWrites) return;
+            const d = sn.data();
+            if (d.client === CLIENT || d.data === r.current.last) return;
+            r.current.last = d.data;
+            const v = JSON.parse(d.data || '{}'); setSt(v); save(v);
+          });
+          setSync(s => ({...s, busy: false}));
+        } catch (e) { setSync(s => ({...s, busy: false, err: '동기화 실패: ' + e.message})); }
+      });
+    })();
+    return () => { offAuth && offAuth(); offDoc && offDoc(); };
+  }, []);
+  useEffect(() => {
+    const c = r.current;
+    if (!c.doc) return;
+    const json = JSON.stringify(st);
+    if (json === c.last) return;
+    clearTimeout(c.timer);
+    c.timer = setTimeout(() => {
+      c.last = json;
+      c.doc.set({data: json, client: CLIENT, at: c.fb.firestore.FieldValue.serverTimestamp()}).catch(e => setSync(s => ({...s, err: '저장 실패: ' + e.message})));
+    }, 800);
+  }, [st]);
+  const login = () => {
+    const fb = r.current.fb, p = new fb.auth.GoogleAuthProvider();
+    fb.auth().signInWithPopup(p).catch(e => {
+      if (/popup|operation-not-supported/.test(e.code || '')) fb.auth().signInWithRedirect(p);
+      else if (e.code !== 'auth/cancelled-popup-request' && e.code !== 'auth/popup-closed-by-user') setSync(s => ({...s, err: e.message}));
+    });
+  };
+  const logout = () => r.current.fb.auth().signOut();
+  return {...sync, login, logout};
+}
+
+function Gauge({label, value, max}) {
+  const pct = max ? Math.round(value / max * 100) : 0;
+  return html`<div class="gauge">
+    <div class="gl"><span>${label}</span><b>${value} / ${max} · ${pct}%</b></div>
+    <div class="gt" role="progressbar" aria-label=${label} aria-valuemin="0" aria-valuemax=${max} aria-valuenow=${value}><div class="gf" style=${{width: pct + '%'}}></div></div>
+  </div>`;
+}
+
+function App() {
+  const [st, setSt] = useState(load);
+  const sync = useSync(st, setSt);
+  const [sid, setSid] = useState(hashSubj);
+  const [tab, setTab] = useState('learn');
+  const set = f => setSt(s => { const n = f(s); save(n); return n; });
+  useEffect(() => { const h = () => setSid(hashSubj()); addEventListener('hashchange', h); return () => removeEventListener('hashchange', h); }, []);
+  const subj = SUBJ.find(s => s.id === sid);
+  const view = st.view?.[sid] || subj.chapters[0]?.id || 'none';
+  const go = v => { set(s => ({...s, view: {...s.view, [sid]: v}})); setTab('learn'); };
+  const pick = id => { location.hash = id; setSid(id); setTab('learn'); };
+  const all = subj.chapters.flatMap(c => c.q.map((_, i) => status(st, c, i)));
+  const ans = all.filter(Boolean).length, ok = all.filter(x => x === 'ok').length;
+  const pct = ans ? Math.round(ok / ans * 100) : 0;
+  const nDone = subj.chapters.filter(c => st.done?.[c.id]).length;
+  const dd = ddays(st.exam);
+  const cur = subj.chapters.find(c => c.id === view);
+  const navItems = [...subj.chapters.map(c => ({id: c.id, no: c.no, t: c.title, y: st.done?.[c.id], p: Math.round(c.q.filter((_, i) => status(st, c, i)).length / c.q.length * 100)})), {sep: 1}, {id: 'mock', no: '모의', t: '기말 모의고사'}, {id: 'wrong', no: '오답', t: '오답 노트'}];
+  const nav = cls => navItems.map((n, k) => n.sep ? (cls ? null : html`<div class="sep" key=${'s' + k}></div>`) :
+    html`<button key=${n.id} class="ch" aria-current=${view === n.id} onClick=${() => go(n.id)}><span class="cn">${n.no}</span><span class="ct">${n.t}${n.p != null && !cls && html`<span class="mini"><span style=${{width: n.p + '%'}}></span></span>`}</span>${n.y != null && html`<span class=${'tick' + (n.y ? ' y' : '')}></span>`}</button>`);
+
+  return html`<div>
+    <header class="band top"><div class="wrap">
+      <div class="head">
+        <div><h1>기말고사 공부 노트</h1><p class="sub">${subj.name} · ${subj.src}</p></div>
+        <div class="right">${sync.ready && html`<div class="acct">${sync.user ? html`<span>${sync.busy ? '불러오는 중…' : sync.user.name + ' · 동기화 중'}</span><button class="btn sm" onClick=${sync.logout}>로그아웃</button>` : html`<button class="btn sm fill" onClick=${sync.login}>Google로 로그인</button><span>기기 간 기록 동기화</span>`}</div>`}
+        ${sync.err && html`<div class="acct err">${sync.err}</div>`}
+        <nav class="tabs" role="tablist" aria-label="과목">${SUBJ.map(s => html`<button key=${s.id} class="tab" role="tab" aria-selected=${s.id === sid} onClick=${() => pick(s.id)}>${s.short}</button>`)}</nav></div>
+      </div>
+      ${subj.chapters.length ? html`<div class="sheet">
+        <div class="omr">
+          <div class="omr-h"><span>답안지 · ${subj.name}</span><span class="leg"><i class="b ok"></i>정답 <i class="b part"></i>부분 <i class="b bad"></i>오답</span></div>
+          <div class="rows">${subj.chapters.map(c => html`<button key=${c.id} class=${'row' + (view === c.id ? ' on' : '')} onClick=${() => { go(c.id); setTab('quiz'); }} title=${c.title + ' 문제 풀기'}>
+            <span class="rno">${c.no}</span><span class="rt">${c.title}</span>
+            <span class="bub">${c.q.map((_, i) => html`<span key=${i} class=${'b ' + status(st, c, i)}></span>`)}</span></button>`)}</div>
+        </div>
+        <div class="score">
+          <div class="big">${pct}<small>%</small></div>
+          <div class="lab">푼 문제의 정답률</div>
+          <${Gauge} label="문제 진도" value=${ans} max=${all.length} />
+          <${Gauge} label="맞힌 문제" value=${ok} max=${all.length} />
+          <${Gauge} label="학습 완료 챕터" value=${nDone} max=${subj.chapters.length} />
+          <div class="stat dd"><label for="exam">시험일</label><input id="exam" type="date" value=${st.exam || ''} onInput=${e => { const v = e.target.value; set(s => ({...s, exam: v})); }} /><b>${dd == null ? '' : dd > 0 ? 'D-' + dd : dd === 0 ? 'D-DAY' : '종료'}</b></div>
+        </div>
+      </div>` : null}
+    </div></header>
+    <main class="band"><div class="wrap">
+      ${subj.chapters.length ? html`<div class="main">
+        <aside class="side" aria-label="챕터">${nav(false)}</aside>
+        <section>
+          <div class="chips">${nav(true)}</div>
+          ${view === 'mock' ? html`<${Mock} key=${sid} subj=${subj} st=${st} set=${set} />` : view === 'wrong' ? html`<${Wrong} subj=${subj} st=${st} set=${set} />` : cur && html`<${Chapter} key=${cur.id} c=${cur} st=${st} set=${set} tab=${tab} setTab=${setTab} />`}
+          <p class="note">${sync.user ? '학습 기록은 Google 계정에 저장돼 다른 기기에서도 이어져요.' : sync.ready ? '학습 기록은 이 브라우저에 저장돼요. 로그인하면 다른 기기와 동기화돼요.' : '학습 기록은 이 브라우저에만 저장돼요.'} 내용은 강의자료를 바탕으로 정리했어요.</p>
+        </section>
+      </div>` : html`<div class="empty"><h2>${subj.name}</h2><p>아직 강의자료가 없어요. 자료를 보내주면 다른 과목과 같은 형식으로 개념 정리, 객관식·서술형 문제, 모의고사를 채워 넣을게요.</p></div>`}
+    </div></main>
+  </div>`;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App} />`);
+}
+</script>
+</body>
+</html>
