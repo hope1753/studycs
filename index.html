@@ -38,13 +38,13 @@ h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:
 .omr{border:2px solid var(--red);background:var(--bg);border-radius:4px}
 .omr-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:6px 12px;background:var(--red);color:var(--onp);font-size:14px;font-weight:600}
 .rows{padding:6px 0}
-.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:10px;padding:5px 12px;border-bottom:1px solid var(--rule);background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;min-height:40px}
+.row{display:grid;grid-template-columns:52px minmax(140px,1fr) minmax(0,auto);align-items:center;gap:10px;padding:5px 12px;border-bottom:1px solid var(--rule);background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;min-height:40px}
 .row:last-child{border-bottom:0}
 .row:nth-child(5n){border-bottom:2px solid var(--red)}
 .row:hover,.row.on{background:var(--field)}
 .rno{font:600 14px/1 "JetBrains Mono",monospace;color:var(--red)}
 .rt{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bub{display:flex;gap:5px}
+.bub{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;padding:2px 0}
 .b{width:16px;height:22px;border:1.5px solid var(--red);border-radius:50%;flex:none;position:relative}
 .b.ok{background:var(--ok);border-color:var(--ok)}
 .b.bad::after{content:"";position:absolute;inset:-3px 6px;border-left:2px solid var(--bad);transform:rotate(35deg)}
@@ -90,6 +90,8 @@ h2{font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0
 .notes{display:grid;gap:0;margin:0}
 .pt{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--rule)}
 .pt dt{font-weight:700;color:var(--red)}
+.sec{margin:28px 0 4px;padding:6px 12px;background:var(--field);color:var(--red);border-radius:6px;font-weight:700;font-size:15px}
+.sec:first-child{margin-top:0}
 .pt dd{margin:0;max-width:70ch}
 pre{background:var(--code);color:var(--codeink);padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.6 "JetBrains Mono",monospace;margin:20px 0 0;position:relative}
 .copy{position:absolute;top:8px;right:8px;background:#ffffff1a;border:1px solid #ffffff40;color:#fff;border-radius:4px;padding:4px 10px;font-size:13px;min-height:32px}
@@ -126,7 +128,7 @@ textarea:focus{outline:2px solid var(--red);border-color:var(--red)}
 .chips{display:none}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.side{display:none}.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px}.chips .ch{flex:none;width:auto;border:1.5px solid var(--rule)}.chips .ct{white-space:nowrap}}
 @media(max-width:720px){.sheet{grid-template-columns:minmax(0,1fr)}.score{grid-template-columns:auto minmax(0,1fr);align-items:end;gap:8px 20px}.score .big{grid-row:span 5}}
-@media(max-width:600px){.pt{grid-template-columns:minmax(0,1fr);gap:2px}.row{grid-template-columns:44px minmax(0,1fr)}.bub{grid-column:1/-1;flex-wrap:wrap}.score{grid-template-columns:minmax(0,1fr)}.score .big{grid-row:auto}.q{padding:14px}}
+@media(max-width:600px){.pt{grid-template-columns:minmax(0,1fr);gap:2px}.row{grid-template-columns:44px minmax(0,1fr)}.bub{grid-column:1/-1;flex-wrap:wrap;justify-content:flex-start}.score{grid-template-columns:minmax(0,1fr)}.score .big{grid-row:auto}.q{padding:14px}}
 @media(prefers-reduced-motion:no-preference){.b{transition:background .25s}}
 </style>
 </head>
@@ -134,6 +136,7 @@ textarea:focus{outline:2px solid var(--red);border-color:var(--red)}
 <div id="root"><div class="band top"><div class="wrap"><h1>기말고사 공부 노트</h1><p class="sub">불러오는 중…</p></div></div></div>
 <script src="data.js"></script>
 <script src="extra.js"></script>
+<script src="group.js"></script>
 <script src="firebase-config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -144,9 +147,19 @@ const {useState, useEffect, useMemo} = React;
 const html = htm.bind(React.createElement);
 const SUBJ = window.SUBJECTS;
 const KEY = 'final-study-v1';
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+// 소단원을 장으로 합치면서 바뀐 챕터 번호로 '학습 완료'와 마지막 위치를 옮긴다 (group.js). 문제 기록은 q.qid로 원래 번호를 그대로 쓴다.
+const migrate = s => {
+  const C = window.CH_MAP || {};
+  if (!s || typeof s !== 'object') return {};
+  const done = {...s.done};
+  for (const id in C) { const olds = C[id]; if (olds.some(o => o in done)) { if (!(id in done)) done[id] = olds.every(o => done[o]); olds.forEach(o => delete done[o]); } }
+  const view = {...s.view};
+  for (const k in view) for (const id in C) if (C[id].includes(view[k])) view[k] = id;
+  return {...s, done, view};
+};
+const load = () => { try { return migrate(JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return {}; } };
 const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
-const qid = (c, i) => c.id + '.' + i;
+const qid = (c, i) => c.q[i].qid || c.id + '.' + i;
 const isMC = q => Array.isArray(q.o);
 const status = (st, c, i) => {
   const q = c.q[i], id = qid(c, i);
@@ -209,10 +222,10 @@ function Chapter({c, st, set, tab, setTab}) {
       <button role="tab" aria-selected=${tab === 'quiz'} onClick=${() => setTab('quiz')}>문제 풀기 ${c.q.length}</button>
     </div>
     ${tab === 'learn' ? html`<div>
-      <dl class="notes">${c.p.map(([t, d]) => html`<div class="pt" key=${t}><dt>${t}</dt><dd>${d}</dd></div>`)}</dl>
+      <dl class="notes">${c.p.map((x, k) => x.sec ? html`<div class="sec" key=${'s' + k}>${x.sec}</div>` : html`<div class="pt" key=${k}><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`)}</dl>
       ${c.code && html`<${Code} text=${c.code} />`}
       <div class="acts" style=${{marginTop: '24px'}}><button class="btn fill" onClick=${() => { setTab('quiz'); scrollTo(0, document.querySelector('.main').offsetTop - 12); }}>이 챕터 문제 풀기</button></div>
-    </div>` : html`<div>${c.q.map((_, i) => html`<${Question} key=${i} c=${c} i=${i} n=${i + 1} st=${st} set=${set} />`)}</div>`}
+    </div>` : html`<div>${c.q.map((q, i) => html`<${React.Fragment} key=${i}>${q.sec && html`<div class="sec">${q.sec}</div>`}<${Question} c=${c} i=${i} n=${i + 1} st=${st} set=${set} /></${React.Fragment}>`)}</div>`}
   </div>`;
 }
 
@@ -276,7 +289,7 @@ function useSync(st, setSt) {
         try {
           setSync(s => ({...s, busy: true}));
           const snap = await doc.get();
-          const next = snap.exists ? merge(JSON.parse(snap.data().data || '{}'), r.current.st) : r.current.st;
+          const next = snap.exists ? merge(migrate(JSON.parse(snap.data().data || '{}')), r.current.st) : r.current.st;
           r.current.doc = doc;
           const json = JSON.stringify(next);
           r.current.last = json;
@@ -286,8 +299,8 @@ function useSync(st, setSt) {
             if (!sn.exists || sn.metadata.hasPendingWrites) return;
             const d = sn.data();
             if (d.client === CLIENT || d.data === r.current.last) return;
-            r.current.last = d.data;
-            const v = JSON.parse(d.data || '{}'); setSt(v); save(v);
+            const v = migrate(JSON.parse(d.data || '{}'));
+            r.current.last = JSON.stringify(v); setSt(v); save(v);
           });
           setSync(s => ({...s, busy: false}));
         } catch (e) { setSync(s => ({...s, busy: false, err: '동기화 실패: ' + e.message})); }

@@ -589,7 +589,7 @@ window.SUBJECTS = [
   ]
 },
 {
-  id: 'net', name: '컴퓨터 네트워크 및 보안', short: '네트워크·보안', src: '네트워크 계층과 주소 · IP 프로토콜 · 라우팅 프로토콜 · 혼잡 제어 · DHCP',
+  id: 'net', name: '컴퓨터 네트워크 및 보안', short: '네트워크·보안', src: '네트워크 계층 · IP · 라우팅 · 혼잡 제어 · DHCP · IPv6 · 전송 계층 · OSI 상위 계층',
   chapters: [
   {
     id: 'net1a', no: '1-1', title: '계층 구조와 다음 홉',
