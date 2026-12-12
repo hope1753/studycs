@@ -8,8 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday study tool, calm and dense, exam season
-   IDEA a Korean OMR answer sheet: blue-ruled form, bubbles filled in as you get answers right
-   PICTURE the OMR sheet itself: one row per chapter, one bubble per question, filled / marked as you study
+   IDEA a Korean OMR answer sheet: blue-ruled form, a gauge per chapter that fills as you get answers right
+   PICTURE the OMR sheet itself: one row per chapter, a gauge of correct answers / total questions
    COLOUR user palette: #F8FAFC ground, #1E293B text, #2563EB primary, #DBEAFE secondary; red only for wrong answers; night = slate navy
    TYPE IBM Plex Sans KR for everything, JetBrains Mono for code and numbers
    LAYOUT title + subject tabs, then the answer sheet band with score; below, chapter list left, notes/quiz right; phone stacks */
@@ -44,12 +44,8 @@ h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:
 .row:hover,.row.on{background:var(--field)}
 .rno{font:600 14px/1 "JetBrains Mono",monospace;color:var(--red)}
 .rt{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bub{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;padding:2px 0}
-.b{width:16px;height:22px;border:1.5px solid var(--red);border-radius:50%;flex:none;position:relative}
-.b.ok{background:var(--ok);border-color:var(--ok)}
-.b.bad::after{content:"";position:absolute;inset:-3px 6px;border-left:2px solid var(--bad);transform:rotate(35deg)}
-.b.part{background:linear-gradient(90deg,var(--ok) 50%,transparent 50%);border-color:var(--ok)}
-.leg{display:flex;align-items:center;gap:5px;font-weight:400;white-space:nowrap}.leg .b{width:11px;height:15px;border-color:var(--onp);margin-left:6px}.leg .b.ok{background:var(--onp)}.leg .b.part{background:linear-gradient(90deg,var(--onp) 50%,transparent 50%)}.leg .b.bad::after{border-color:var(--onp);inset:-2px 4px}
+.rg{display:flex;align-items:center;gap:10px;width:min(320px,40vw)}.rg .gt{flex:1;height:10px}.rg b{font:600 13px "JetBrains Mono",monospace;color:var(--mute);min-width:48px;text-align:right;white-space:nowrap}
+.leg{font-weight:400;white-space:nowrap;opacity:.9}
 .score{display:grid;gap:12px;align-content:start}
 .gauge{display:grid;gap:6px;border-top:1px solid var(--rule);padding-top:10px}
 .gl{display:flex;justify-content:space-between;gap:8px;font-size:15px}
@@ -128,8 +124,8 @@ textarea:focus{outline:2px solid var(--red);border-color:var(--red)}
 .chips{display:none}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.side{display:none}.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px}.chips .ch{flex:none;width:auto;border:1.5px solid var(--rule)}.chips .ct{white-space:nowrap}}
 @media(max-width:720px){.sheet{grid-template-columns:minmax(0,1fr)}.score{grid-template-columns:auto minmax(0,1fr);align-items:end;gap:8px 20px}.score .big{grid-row:span 5}}
-@media(max-width:600px){.pt{grid-template-columns:minmax(0,1fr);gap:2px}.row{grid-template-columns:44px minmax(0,1fr)}.bub{grid-column:1/-1;flex-wrap:wrap;justify-content:flex-start}.score{grid-template-columns:minmax(0,1fr)}.score .big{grid-row:auto}.q{padding:14px}}
-@media(prefers-reduced-motion:no-preference){.b{transition:background .25s}}
+@media(max-width:600px){.pt{grid-template-columns:minmax(0,1fr);gap:2px}.row{grid-template-columns:44px minmax(0,1fr)}.rg{grid-column:1/-1;width:auto}.score{grid-template-columns:minmax(0,1fr)}.score .big{grid-row:auto}.q{padding:14px}}
+@media(prefers-reduced-motion:no-preference){.rg .gf{transition:width .4s}}
 </style>
 </head>
 <body>
@@ -369,10 +365,11 @@ function App() {
       </div>
       ${subj.chapters.length ? html`<div class="sheet">
         <div class="omr">
-          <div class="omr-h"><span>답안지 · ${subj.name}</span><span class="leg"><i class="b ok"></i>정답 <i class="b part"></i>부분 <i class="b bad"></i>오답</span></div>
+          <div class="omr-h"><span>답안지 · ${subj.name}</span><span class="leg">게이지 = 맞힌 문제 / 전체 문제</span></div>
           <div class="rows">${subj.chapters.map(c => html`<button key=${c.id} class=${'row' + (view === c.id ? ' on' : '')} onClick=${() => { go(c.id); setTab('quiz'); }} title=${c.title + ' 문제 풀기'}>
             <span class="rno">${c.no}</span><span class="rt">${c.title}</span>
-            <span class="bub">${c.q.map((_, i) => html`<span key=${i} class=${'b ' + status(st, c, i)}></span>`)}</span></button>`)}</div>
+            ${(() => { const ok = c.q.filter((_, i) => status(st, c, i) === 'ok').length, n = c.q.length;
+              return html`<span class="rg"><span class="gt"><span class="gf" style=${{width: (ok / n * 100) + '%'}}></span></span><b>${ok}/${n}</b></span>`; })()}</button>`)}</div>
         </div>
         <div class="score">
           <div class="big">${pct}<small>%</small></div>
